@@ -2,6 +2,7 @@
 
 import { startTransition, useEffect, useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowLeft, ChevronDown, FileText } from "lucide-react";
 
@@ -18,7 +19,39 @@ type ExtractionResult = {
   questions: ExtractedQuestion[];
 };
 
+const RESULT_STORAGE_KEY = "veda-extraction-result";
+const ANSWER_FILE_DB = "veda-answer-files";
+
+function saveAnswerFile(file: File) {
+  return new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(ANSWER_FILE_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("files");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const transaction = request.result.transaction("files", "readwrite");
+      transaction.objectStore("files").put(file, "latest");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    };
+  });
+}
+
+function loadAnswerFile() {
+  return new Promise<File | null>((resolve, reject) => {
+    const request = indexedDB.open(ANSWER_FILE_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("files");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const transaction = request.result.transaction("files", "readonly");
+      const getRequest = transaction.objectStore("files").get("latest");
+      getRequest.onsuccess = () => resolve((getRequest.result as File | undefined) ?? null);
+      getRequest.onerror = () => reject(getRequest.error);
+    };
+  });
+}
+
 export default function Home() {
+  const pathname = usePathname();
   const router = useRouter();
   const [questionPaper, setQuestionPaper] = useState<File | null>(null);
   const [answerSheet, setAnswerSheet] = useState<File | null>(null);
@@ -33,7 +66,9 @@ export default function Home() {
   const [answerFileType, setAnswerFileType] = useState("");
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("veda-extraction-result");
+    if (pathname !== "/") return;
+
+    const saved = sessionStorage.getItem(RESULT_STORAGE_KEY);
     if (!saved) return;
 
     try {
@@ -41,21 +76,25 @@ export default function Home() {
         result: ExtractionResult;
         answerFileName: string;
         answerFileType: string;
-        answerPreviewUrl: string;
       };
       startTransition(() => {
         setExtractedQuestions(parsed.result);
         setExtractedJson(JSON.stringify(parsed.result, null, 2));
         setAnswerFileName(parsed.answerFileName);
         setAnswerFileType(parsed.answerFileType);
-        setAnswerPreviewUrl(parsed.answerPreviewUrl);
         setProgress(100);
         setIsExtracting(true);
       });
+      void loadAnswerFile().then((file) => {
+        if (file) {
+          setAnswerSheet(file);
+          setAnswerPreviewUrl(URL.createObjectURL(file));
+        }
+      });
     } catch {
-      sessionStorage.removeItem("veda-extraction-result");
+      sessionStorage.removeItem(RESULT_STORAGE_KEY);
     }
-  }, []);
+  }, [pathname]);
 
   const handleAnswerSheetSelect = (file: File | null) => {
     setAnswerSheet(file);
@@ -102,20 +141,16 @@ export default function Home() {
       setExtractedJson(JSON.stringify(result, null, 2));
       setProgress(100);
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        sessionStorage.setItem(
-          "veda-extraction-result",
-          JSON.stringify({
-            result,
-            answerFileName: answerSheet.name,
-            answerFileType: answerSheet.type,
-            answerPreviewUrl: reader.result,
-          }),
-        );
-        router.push("/");
-      };
-      reader.readAsDataURL(answerSheet);
+      await saveAnswerFile(answerSheet);
+      sessionStorage.setItem(
+        RESULT_STORAGE_KEY,
+        JSON.stringify({
+          result,
+          answerFileName: answerSheet.name,
+          answerFileType: answerSheet.type,
+        }),
+      );
+      router.push("/");
     } catch (error) {
       setExtractionError(
         error instanceof Error ? error.message : "Question extraction failed.",
@@ -126,11 +161,11 @@ export default function Home() {
 
   if (isExtracting) {
     return (
-      <main className="relative flex min-h-[calc(100vh-100px)] w-full flex-col items-center justify-center rounded-[20px] bg-white p-8 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+      <main className={`relative flex min-h-[calc(100vh-100px)] w-full flex-col items-center rounded-[20px] bg-white p-8 shadow-[0_2px_12px_rgba(0,0,0,0.03)] ${extractedQuestions ? "justify-start overflow-auto" : "justify-center"}`}>
         {/* Back / Reset button */}
-        <button
+        {!extractedQuestions && <button
           onClick={() => {
-            sessionStorage.removeItem("veda-extraction-result");
+            sessionStorage.removeItem(RESULT_STORAGE_KEY);
             setIsExtracting(false);
             setExtractionError(null);
             setExtractedQuestions(null);
@@ -140,9 +175,9 @@ export default function Home() {
         >
           <ArrowLeft size={16} />
           <span>Back to Upload</span>
-        </button>
+        </button>}
 
-        <div className="flex flex-col items-center justify-center text-center">
+        {!extractedQuestions && <div className="flex flex-col items-center justify-center text-center">
           {/* Sparkles / Extracting graphic */}
           <div className="relative flex h-36 w-36 items-center justify-center">
             <svg
@@ -218,15 +253,13 @@ export default function Home() {
             </div>
             <p className="mt-2 text-[11px] text-[#999]">{progress}% processed</p>
           </div>
+        </div>}
 
           {extractedQuestions && answerPreviewUrl && (
             <section className="mt-8 grid w-full max-w-[1100px] gap-4 text-left lg:grid-cols-[minmax(340px,0.9fr)_minmax(360px,1.1fr)]">
               <div className="min-h-[520px] overflow-hidden rounded-2xl border border-[#E8E8E8] bg-[#FAFAFA]">
                 <div className="flex items-center justify-between border-b border-[#E8E8E8] bg-white px-5 py-4">
-                  <div>
                     <p className="text-[13px] font-semibold text-[#292929]">Extracted questions</p>
-                    <p className="mt-0.5 text-[11px] text-[#999]">{extractedQuestions.questions.length} questions found</p>
-                  </div>
                   <span className="rounded-full bg-[#EAF8E9] px-2.5 py-1 text-[10px] font-semibold text-[#3D9B4B]">Processed</span>
                 </div>
                 <div className="max-h-[460px] space-y-2 overflow-y-auto p-3">
@@ -297,7 +330,6 @@ export default function Home() {
               Try again
             </button>
           )}
-        </div>
       </main>
     );
   }

@@ -1,24 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 
 import "./globals.css";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import Navbar from "@/components/Navbar";
 import { AppSidebar } from "@/components/Sidebar";
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
   title: "VedaAI",
   description: "VedaAI",
+  icons: {
+    icon: "/veda.jpg",
+  },
 };
 
 export default function RootLayout({
@@ -29,7 +27,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={inter.variable}
     >
       <body className="min-h-screen bg-[#F7F7F7] antialiased">
         <SidebarProvider
@@ -42,7 +40,7 @@ export default function RootLayout({
         >
           <AppSidebar />
 
-          <main className="min-h-screen w-full p-3">
+          <main className="min-h-screen w-full p-3 shadow-[inset_0_0_32px_rgba(28,20,16,0.06)]">
             <Navbar />
 
             <section className="mt-3">

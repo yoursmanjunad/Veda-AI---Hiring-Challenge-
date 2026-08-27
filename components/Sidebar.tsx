@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   LayoutGrid,
   School,
@@ -27,13 +28,14 @@ import {
 
 const menuItems = [
   { title: "Home", icon: LayoutGrid, href: "/" },
-  { title: "My Classroom", icon: School },
-  { title: "Assignments", icon: FileText },
+  { title: "My Classroom", icon: School, href: "/classroom" },
+  { title: "Assignments", icon: FileText, href: "/assignments" },
   { title: "Exams", icon: Clipboard, href: "/exams" },
-  { title: "My Library", icon: Clock3 },
+  { title: "My Library", icon: Clock3, href: "/library" },
 ];
 
 export function AppSidebar() {
+  const pathname = usePathname();
   const { state, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
 
@@ -41,7 +43,7 @@ export function AppSidebar() {
     <Sidebar
       collapsible="icon"
       variant="sidebar"
-      className="border-none bg-white"
+      className="border-none bg-white shadow-[8px_0_28px_rgba(28,20,16,0.12)]"
     >
       {/* ================= HEADER ================= */}
       <SidebarHeader className={`${collapsed ? "px-0" : "px-4"} pt-5`}>
@@ -52,11 +54,13 @@ export function AppSidebar() {
         >
           {/* Logo */}
           <div className="flex items-center">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#1E1E1E]">
-              <div className="text-[19px] font-black leading-none text-white">
-                V
-              </div>
-            </div>
+            <Image
+              src="/veda.jpg"
+              alt="VedaAI"
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-[10px] object-cover"
+            />
 
             {!collapsed && (
               <span className="ml-2.5 text-[18px] font-bold tracking-[-0.4px] text-[#1E1E1E]">
@@ -79,22 +83,23 @@ export function AppSidebar() {
         <SidebarMenu className={collapsed ? "mt-5" : "mt-6"}>
           <SidebarMenuItem>
             <SidebarMenuButton
+              render={<Link href="/toolkit" />}
               tooltip="AI Teacher's Toolkit"
               className={`
                 h-[48px]
                 rounded-full
-                border-4 border-[#FF6B4A]
-                bg-[#232323]
+                border-4 border-[#FF7043]
+                bg-[linear-gradient(180deg,#363636_0%,#222222_100%)]
                 text-white
-                shadow-sm
-                hover:bg-[#232323]
+                shadow-[0_7px_16px_rgba(255,112,67,0.28)]
+                hover:brightness-110
                 hover:text-white
                 ${collapsed ? "mx-auto w-[38px] justify-center p-0" : "w-full justify-center gap-1.5"}
               `}
             >
-              <Sparkles size={15} strokeWidth={2.5} className="shrink-0 text-[#FF6B4A]" />
+              <Sparkles size={22} strokeWidth={2.8} fill="currentColor" className="shrink-0 text-white" />
               {!collapsed && (
-                <span className="text-[12.5px] font-medium">
+                <span className="text-[17px] font-medium tracking-[-0.4px]">
                   AI Teacher&apos;s Toolkit
                 </span>
               )}
@@ -110,7 +115,7 @@ export function AppSidebar() {
         <SidebarMenu className={collapsed ? "gap-4" : "gap-1"}>
           {menuItems.map((item) => {
             const Icon = item.icon;
-            const active = item.title === "Exams";
+            const active = pathname === item.href;
 
             return (
               <SidebarMenuItem key={item.title}>
@@ -143,7 +148,8 @@ export function AppSidebar() {
         <div className={`mt-auto ${collapsed ? "" : ""}`}>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton
+                <SidebarMenuButton
+                render={<Link href="/settings" />}
                 tooltip="Settings"
                 className={`
                   h-[38px]
@@ -166,7 +172,8 @@ export function AppSidebar() {
 
       {/* ================= SCHOOL ================= */}
       <SidebarFooter className={`${collapsed ? "px-0" : "px-3"} pb-4`}>
-        <div
+        <Link
+          href="/school"
           className={`
             flex items-center
             rounded-[14px]
@@ -194,7 +201,7 @@ export function AppSidebar() {
               </p>
             </div>
           )}
-        </div>
+        </Link>
 
         {/* Collapsed expand affordance */}
         {collapsed && (

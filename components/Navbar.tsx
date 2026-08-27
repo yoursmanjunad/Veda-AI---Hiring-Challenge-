@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 
 import { CiMemoPad } from "react-icons/ci";
 import { FaRegQuestionCircle } from "react-icons/fa";
@@ -10,8 +12,14 @@ import {
 } from "react-icons/io5";
 import { LuSparkles } from "react-icons/lu";
 import { ChevronDown, Menu } from "lucide-react";
+import { useSidebar } from "@/components/ui/sidebar";
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { openMobile, toggleSidebar } = useSidebar();
+  const pageName = pathname === "/exams" ? "Exams" : pathname === "/" ? "Home" : pathname.slice(1).replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+
   return (
     <nav
       className="
@@ -31,6 +39,8 @@ export default function Navbar() {
       <div className="flex items-center gap-4">
         {/* Back */}
         <button
+          onClick={() => router.back()}
+          aria-label="Go back"
           className="
             w-8 h-8
             flex items-center justify-center
@@ -44,12 +54,12 @@ export default function Navbar() {
           <IoArrowBackOutline size={20} />
         </button>
 
-        {/* DESKTOP: Exams */}
+        {/* DESKTOP: Current page */}
         <div className="hidden md:flex items-center gap-2 text-gray-400">
           <CiMemoPad size={18} />
 
           <span className="text-[13px] font-medium">
-            Exams
+            {pageName}
           </span>
         </div>
 
@@ -69,7 +79,9 @@ export default function Navbar() {
       {/* ================= DESKTOP RIGHT ================= */}
       <div className="hidden md:flex items-center h-full gap-5">
         {/* Help */}
-        <button
+        <Link
+          href="/help"
+          aria-label="Help"
           className="
             w-7 h-7
             flex items-center justify-center
@@ -80,13 +92,15 @@ export default function Navbar() {
           "
         >
           <FaRegQuestionCircle size={17} />
-        </button>
+        </Link>
 
         {/* Notifications */}
         <NotificationButton />
 
         {/* AI */}
-        <button
+        <Link
+          href="/toolkit"
+          aria-label="AI Teacher's Toolkit"
           className="
             w-7 h-7
             flex items-center justify-center
@@ -97,10 +111,12 @@ export default function Navbar() {
           "
         >
           <LuSparkles size={19} />
-        </button>
+        </Link>
 
         {/* User */}
-        <button
+        <Link
+          href="/profile"
+          aria-label="Profile"
           className="
             h-10
             flex items-center gap-2
@@ -126,7 +142,7 @@ export default function Navbar() {
             size={15}
             className="text-gray-500"
           />
-        </button>
+        </Link>
       </div>
 
       {/* ================= MOBILE RIGHT ================= */}
@@ -135,7 +151,9 @@ export default function Navbar() {
         <NotificationButton />
 
         {/* Avatar */}
-        <button
+        <Link
+          href="/profile"
+          aria-label="Profile"
           className="
             w-7 h-7
             flex items-center justify-center
@@ -149,10 +167,14 @@ export default function Navbar() {
             height={28}
             className="rounded-full object-cover"
           />
-        </button>
+        </Link>
 
         {/* Menu */}
         <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label="Open sidebar"
+          aria-expanded={openMobile}
           className="
             w-7 h-7
             flex items-center justify-center
@@ -173,7 +195,9 @@ export default function Navbar() {
 
 function NotificationButton() {
   return (
-    <button
+    <Link
+      href="/notifications"
+      aria-label="Notifications"
       className="
         relative
         w-7 h-7
@@ -198,6 +222,6 @@ function NotificationButton() {
           border border-white
         "
       />
-    </button>
+    </Link>
   );
 }
