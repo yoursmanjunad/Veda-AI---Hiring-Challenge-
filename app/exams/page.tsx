@@ -56,7 +56,6 @@ export default function Home() {
   const [questionPaper, setQuestionPaper] = useState<File | null>(null);
   const [answerSheet, setAnswerSheet] = useState<File | null>(null);
   const [isExtracting, setIsExtracting] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [extractedQuestions, setExtractedQuestions] = useState<ExtractionResult | null>(null);
   const [extractedJson, setExtractedJson] = useState<string | null>(null);
   const [extractionError, setExtractionError] = useState<string | null>(null);
@@ -82,7 +81,6 @@ export default function Home() {
         setExtractedJson(JSON.stringify(parsed.result, null, 2));
         setAnswerFileName(parsed.answerFileName);
         setAnswerFileType(parsed.answerFileType);
-        setProgress(100);
         setIsExtracting(true);
       });
       void loadAnswerFile().then((file) => {
@@ -112,7 +110,6 @@ export default function Home() {
     if (!questionPaper || !answerSheet) return;
 
     setIsExtracting(true);
-    setProgress(10);
     setExtractedQuestions(null);
     setExtractedJson(null);
     setExtractionError(null);
@@ -121,14 +118,12 @@ export default function Home() {
     const formData = new FormData();
     formData.append("questionPaper", questionPaper);
     formData.append("answerSheet", answerSheet);
-    setProgress(25);
 
     try {
       const response = await fetch("/api/extract-questions", {
         method: "POST",
         body: formData,
       });
-      setProgress(75);
       const result = (await response.json()) as ExtractionResult & {
         error?: string;
       };
@@ -139,7 +134,6 @@ export default function Home() {
 
       setExtractedQuestions(result);
       setExtractedJson(JSON.stringify(result, null, 2));
-      setProgress(100);
 
       await saveAnswerFile(answerSheet);
       sessionStorage.setItem(
@@ -155,7 +149,6 @@ export default function Home() {
       setExtractionError(
         error instanceof Error ? error.message : "Question extraction failed.",
       );
-      setProgress(0);
     }
   };
 
@@ -237,22 +230,18 @@ export default function Home() {
             </svg>
           </div>
 
-          <h2 className="mt-6 text-[22px] font-extrabold tracking-tight text-[#1E1E1E]">
-            {extractedQuestions ? "Questions extracted" : extractionError ? "Extraction failed" : "Extracting..."}
+          <h2 className="mt-6 flex items-center text-[22px] font-extrabold tracking-tight text-[#1E1E1E]">
+            {extractedQuestions ? "Questions extracted" : extractionError ? "Extraction failed" : "Extracting"}
+            {!extractedQuestions && !extractionError && (
+              <span className="ml-1 inline-flex w-6 overflow-hidden text-left">
+                <span className="animate-pulse">...</span>
+              </span>
+            )}
           </h2>
           <p className="mt-1 text-[13px] font-normal text-[#7E7E7E]">
             {extractionError ?? (extractedQuestions ? "Review the extracted questions and answer sheet" : "Reading your question paper")}
           </p>
 
-          <div className="mt-6 w-full max-w-[420px]">
-            <div className="h-2 overflow-hidden rounded-full bg-[#F0F0F0]">
-              <div
-                className="h-full rounded-full bg-[#FF5A2A] transition-all duration-500"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <p className="mt-2 text-[11px] text-[#999]">{progress}% processed</p>
-          </div>
         </div>}
 
           {extractedQuestions && answerPreviewUrl && (
