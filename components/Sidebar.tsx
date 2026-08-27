@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/sidebar";
 
 const menuItems = [
-  { title: "Home", icon: LayoutGrid },
+  { title: "Home", icon: LayoutGrid, href: "/" },
   { title: "My Classroom", icon: School },
   { title: "Assignments", icon: FileText },
   { title: "Exams", icon: Clipboard, href: "/exams" },
